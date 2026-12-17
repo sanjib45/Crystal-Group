@@ -5,6 +5,7 @@ export function buildReviewAssistPrompt(input: {
   attendance: number;
   teamwork: number;
   draftComment: string;
+  department?: string;
   previousReview?: {
     outputQuality: number;
     attendance: number;
@@ -20,9 +21,38 @@ export function buildReviewAssistPrompt(input: {
 - Comment: "${input.previousReview.comment}"`
     : 'No previous month review provided.';
 
+  const deptLine = input.department
+    ? `Department / function: ${input.department}`
+    : 'Department / function: General operations';
+
+  if (!input.draftComment) {
+    return `You are a practical HR & operations performance coach helping a manager draft a realistic monthly check-in review from numeric scores.
+
+${deptLine}
+Current scores (1-5 scale):
+- Output Quality: ${input.outputQuality}/5
+- Attendance: ${input.attendance}/5
+- Teamwork: ${input.teamwork}/5
+
+${prevSection}
+
+Return ONLY valid JSON matching this exact shape:
+{
+  "consistency_flags": string[],
+  "improved_comment": string,
+  "missing_specifics": string[]
+}
+
+Rules:
+- "consistency_flags": Return [].
+- "improved_comment": Write a natural, constructive 2-4 sentence monthly review that accurately reflects all three scores (praising 4-5 dimensions and constructively addressing 1-2 dimensions) with plausible tasks for the department.
+- "missing_specifics": Return [].`;
+  }
+
   return `You are a practical HR & engineering performance coach helping a manager write clear, fair, actionable monthly check-in feedback.
 Do not invent facts or metrics not implied by the draft.
 
+${deptLine}
 Current scores (1-5 scale):
 - Output Quality: ${input.outputQuality}/5
 - Attendance: ${input.attendance}/5
@@ -90,6 +120,36 @@ export function buildFallbackReviewAssist(input: {
   teamwork: number;
   draftComment: string;
 }): ReviewAssistOutput {
+  if (!input.draftComment) {
+    const parts: string[] = [];
+    parts.push(
+      input.outputQuality >= 4
+        ? 'Delivered strong output quality across assigned tasks this month.'
+        : input.outputQuality === 3
+          ? 'Met baseline output quality expectations on regular deliverables.'
+          : 'Output quality fell below expectations and needs closer review next month.'
+    );
+    parts.push(
+      input.attendance >= 4
+        ? 'Maintained reliable attendance and punctual shift check-ins.'
+        : input.attendance === 3
+          ? 'Attendance was generally steady with minor room for consistency.'
+          : 'Attendance and punctuality need immediate improvement.'
+    );
+    parts.push(
+      input.teamwork >= 4
+        ? 'Collaborated effectively with teammates across handoffs.'
+        : input.teamwork === 3
+          ? 'Worked adequately with the team during routine workflows.'
+          : 'Teamwork and cross-shift communication require stronger follow-through.'
+    );
+    return {
+      consistency_flags: [],
+      improved_comment: parts.join(' '),
+      missing_specifics: [],
+    };
+  }
+
   const flags: string[] = [];
   const lower = input.draftComment.toLowerCase();
   const hasPositiveOnly =

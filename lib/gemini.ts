@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { z } from 'zod';
 
 const GEMINI_TIMEOUT_MS = 10_000;
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 function stripMarkdownFences(raw: string): string {
   const trimmed = raw.trim();
