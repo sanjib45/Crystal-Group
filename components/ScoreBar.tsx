@@ -1,3 +1,7 @@
+'use client';
+
+import { motion } from 'framer-motion';
+
 interface ScoreBarProps {
   label: string;
   score: number;
@@ -13,17 +17,20 @@ export function ScoreBar({ label, score }: ScoreBarProps) {
         : 'bg-amber-500';
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs font-medium text-slate-700">
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-xs font-medium text-slate-600">
         <span>{label}</span>
-        <span className="tabular-nums font-semibold text-slate-900">
-          {score}/5
+        <span className="tabular-nums font-bold text-slate-900">
+          {score}
+          <span className="font-normal text-slate-400">/5</span>
         </span>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-        <div
-          className={`h-full rounded-full transition-all ${barColor}`}
-          style={{ width: `${percentage}%` }}
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${percentage}%` }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className={`h-full rounded-full ${barColor}`}
         />
       </div>
     </div>

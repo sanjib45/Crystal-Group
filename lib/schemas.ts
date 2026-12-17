@@ -67,11 +67,8 @@ export const reviewAssistRequestSchema = z.object({
   outputQuality: scoreSchema,
   attendance: scoreSchema,
   teamwork: scoreSchema,
-  draftComment: z
-    .string()
-    .trim()
-    .min(10, 'Write at least 10 characters before asking AI to improve it')
-    .max(2000),
+  draftComment: z.string().trim().max(2000).default(''),
+  department: z.string().trim().max(100).optional(),
   previousReview: z
     .object({
       outputQuality: scoreSchema,
