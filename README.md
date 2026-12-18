@@ -1,17 +1,18 @@
-# Crystal People (Lite)
+# Crystal People · Team Pulse & Performance
 
-Internal monthly performance check-in tool for a 20-employee team, built with **Next.js (App Router, TypeScript, Tailwind CSS)**, **Supabase (Postgres)**, and **Google Gemini (free tier)**.
+Internal monthly performance check-in tool for a 20-employee team, built with **Next.js 16 (App Router, TypeScript, Tailwind CSS)**, **Framer Motion**, **Supabase (Postgres)**, and **Google Gemini (`gemini-3.5-flash-lite`)**.
 
 ---
 
 ## Key Features
 
-- **Role-Based Access (Signed `httpOnly` Cookie):**
-  - **Manager (`/manager`):** View the 20-employee roster with current-month completion badges (`Reviewed` / `Pending`), score employees `1–5` across **Output Quality**, **Attendance**, and **Teamwork**, write feedback, and inspect past reviews. Duplicate reviews for the same `(employee, month)` and future months are blocked in the UI, API (`409` / `400`), and database (`UNIQUE` constraint).
-  - **Employee (`/employee`):** View personal score trends in a Recharts multi-line chart and a chronological timeline sorted by `review_month` (supporting backfilled months and a clean empty state).
+- **Role-Based Access (`proxy.ts` + Signed `httpOnly` Cookie):**
+  - **Login (`/login`):** Split-screen Glacier UI with last-username memory, Show/Hide password toggle, and a collapsible Demo Credentials drawer with live status badges (`GET /api/demo-status`).
+  - **Manager (`/manager`):** Searchable 20-employee roster with `All / Pending / Done` filter pills, mobile tab switcher, `1–5` tactile score selectors, confirmation modal before submission, and duplicate/future month guards (`409` / `400` + DB `UNIQUE` constraint).
+  - **Employee (`/employee`):** 4-card KPI summary strip, Recharts multi-line trend chart, and a chronological timeline sorted by `review_month`.
 - **Meaningful AI Integration (Google Gemini `gemini-3.5-flash-lite`):**
-  - **Manager Comment Assistant (`POST /api/ai/review-assist`):** Checks score-to-comment consistency (e.g., flagging a `2/5` score paired with purely positive text), suggests missing specifics, and offers an improved draft via an **Accept / Dismiss** preview—never auto-submitting.
-  - **Employee Trend Summary (`GET /api/ai/trend-summary`):** Synthesizes up to 6 months of scores and comments into a 3–4 sentence narrative, key strengths, and next-month focus areas. Cached in `ai_summaries` using a SHA-256 hash of sorted review IDs + timestamps, with a deterministic rule-based fallback if Gemini is rate-limited or unavailable.
+  - **Manager Comment Assistant (`POST /api/ai/review-assist`):** Generates a score-aligned review when the draft is empty, or flags score-to-comment mismatches and refines phrasing when text is provided—always via an **Accept / Dismiss** preview.
+  - **Employee Trend Summary (`GET /api/ai/trend-summary`):** Synthesizes up to 6 months of scores and comments into a 3–4 sentence narrative, key strengths, and focus areas. Cached in `ai_summaries` via a SHA-256 hash, with a deterministic rule-based fallback if Gemini is unavailable.
 
 ---
 
@@ -71,4 +72,5 @@ All accounts use password: `password123`
 ```bash
 npm run lint
 npm run build
+npm test   # Runs 31-check E2E suite (requires dev/start server at localhost:3000)
 ```

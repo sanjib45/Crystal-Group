@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
+import type { DemoBadgeTone, DemoStatusInfo } from '@/app/api/demo-status/route';
 
 const LAST_USERNAME_KEY = 'cp_last_username';
 
@@ -23,30 +24,41 @@ function getServerSnapshot(): string {
   return '';
 }
 
+const TONE_CLASSES: Record<DemoBadgeTone, string> = {
+  emerald: 'bg-emerald-100 text-emerald-800',
+  amber: 'bg-amber-100 text-amber-800',
+  sky: 'bg-sky-100 text-sky-800',
+  neutral: 'bg-slate-200 text-slate-700',
+};
+
 const DEMO_ACCOUNTS = [
   {
+    id: 'mgr-01',
     label: 'Priya Nair',
-    tag: 'Manager',
+    defaultTag: 'Manager',
+    defaultTone: 'sky' as DemoBadgeTone,
     username: 'priya.nair',
-    badgeClass: 'bg-sky-100 text-sky-800',
   },
   {
+    id: 'emp-01',
     label: 'Aarav Mehta',
-    tag: 'Improving',
+    defaultTag: 'Improving',
+    defaultTone: 'emerald' as DemoBadgeTone,
     username: 'aarav.mehta',
-    badgeClass: 'bg-emerald-100 text-emerald-800',
   },
   {
+    id: 'emp-02',
     label: 'Rohan Kulkarni',
-    tag: 'Declining',
+    defaultTag: 'Declining',
+    defaultTone: 'amber' as DemoBadgeTone,
     username: 'rohan.kulkarni',
-    badgeClass: 'bg-amber-100 text-amber-800',
   },
   {
+    id: 'emp-20',
     label: 'Harsh Vardhan',
-    tag: 'Empty State',
+    defaultTag: 'Empty State',
+    defaultTone: 'neutral' as DemoBadgeTone,
     username: 'harsh.vardhan',
-    badgeClass: 'bg-slate-200 text-slate-700',
   },
 ] as const;
 
@@ -79,6 +91,24 @@ export default function LoginPage() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [demoStatuses, setDemoStatuses] = useState<Record<string, DemoStatusInfo>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/demo-status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.statuses) {
+          setDemoStatuses(data.statuses);
+        }
+      })
+      .catch(() => {
+        // Keep safe defaults if offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const effectiveUsername = usernameOverride ?? lastUsername;
 
@@ -403,26 +433,31 @@ export default function LoginPage() {
                   className="overflow-hidden"
                 >
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    {DEMO_ACCOUNTS.map((acc) => (
-                      <motion.button
-                        key={acc.username}
-                        type="button"
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => fillDemoAccount(acc.username)}
-                        className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-left transition hover:border-sky-300 hover:bg-sky-50/50"
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="truncate text-xs font-semibold text-slate-900">
-                            {acc.label}
-                          </span>
-                        </div>
-                        <span
-                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${acc.badgeClass}`}
+                    {DEMO_ACCOUNTS.map((acc) => {
+                      const live = acc.id !== 'mgr-01' ? demoStatuses[acc.id] : undefined;
+                      const tag = live?.tag ?? acc.defaultTag;
+                      const tone = live?.tone ?? acc.defaultTone;
+                      return (
+                        <motion.button
+                          key={acc.username}
+                          type="button"
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => fillDemoAccount(acc.username)}
+                          className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-left transition hover:border-sky-300 hover:bg-sky-50/50"
                         >
-                          {acc.tag}
-                        </span>
-                      </motion.button>
-                    ))}
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="truncate text-xs font-semibold text-slate-900">
+                              {acc.label}
+                            </span>
+                          </div>
+                          <span
+                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE_CLASSES[tone]}`}
+                          >
+                            {tag}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
                   </div>
                   <p className="mt-2 text-[11px] text-slate-400">
                     Click any profile to pre-fill username &amp; password, then click Sign in.
