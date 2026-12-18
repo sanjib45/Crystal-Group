@@ -5,7 +5,7 @@ function homeForRole(role: 'manager' | 'employee'): string {
   return role === 'manager' ? '/manager' : '/employee';
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = token ? await verifySessionToken(token) : null;
